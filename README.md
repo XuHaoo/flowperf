@@ -6,7 +6,7 @@
 
 [![Python Version](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/licenses/MIT)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/yourusername/flowperf/pulls)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/XuHaoo/flowperf/pulls)
 
 [English](README_EN.md) | 简体中文
 
@@ -117,7 +117,7 @@ export DB_NAME="perf_flow"
 
 ```bash
 # 克隆项目
-git clone https://github.com/yourusername/flowperf.git
+git clone https://github.com/XuHaoo/flowperf.git
 cd flowperf
 
 # 安装依赖
@@ -483,13 +483,13 @@ playwright install chromium --with-deps
 ### 开发者
 感谢所有贡献者的付出！
 
-<a href="https://github.com/yourusername/flowperf/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=yourusername/flowperf" />
+<a href="https://github.com/XuHaoo/flowperf/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=XuHaoo/flowperf" />
 </a>
 
 ## ⭐ Star History
 
-[![Star History Chart](https://api.star-history.com/svg?repos=yourusername/flowperf&type=Date)](https://star-history.com/#yourusername/flowperf&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=XuHaoo/flowperf&type=Date)](https://star-history.com/#XuHaoo/flowperf&Date)
 
 ## 📄 许可证
 
@@ -498,9 +498,9 @@ playwright install chromium --with-deps
 ## 📧 联系方式
 
 - 作者: xuhaoo
-- 项目: [FlowPerf](https://github.com/yourusername/flowperf)
+- 项目: [FlowPerf](https://github.com/XuHaoo/flowperf)
 - 邮箱: haoxu1016@gmail.com
-- 问题反馈: [GitHub Issues](https://github.com/yourusername/flowperf/issues)
+- 问题反馈: [GitHub Issues](https://github.com/XuHaoo/flowperf/issues)
 
 ---
 
