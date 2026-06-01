@@ -1,0 +1,53 @@
+# Pre-commit hooks 配置
+# 在 git commit 前自动运行代码格式化和检查
+
+repos:
+  # Black - 代码格式化
+  - repo: https://github.com/psf/black
+    rev: 24.3.0
+    hooks:
+      - id: black
+        language_version: python3.12
+        args: ['--line-length=100']
+
+  # isort - Import 排序
+  - repo: https://github.com/pycqa/isort
+    rev: 5.13.2
+    hooks:
+      - id: isort
+        args: ['--profile=black', '--line-length=100']
+
+  # Flake8 - 代码风格检查
+  - repo: https://github.com/pycqa/flake8
+    rev: 7.0.0
+    hooks:
+      - id: flake8
+        args: ['--max-line-length=100']
+        additional_dependencies: [flake8-docstrings]
+
+  # 移除尾部空格
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-added-large-files
+        args: ['--maxkb=1000']
+      - id: check-merge-conflict
+      - id: debug-statements
+
+  # Python 语法检查
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: check-ast
+      - id: check-builtin-literals
+      - id: check-docstring-first
+
+# 配置说明：
+# 1. 安装 pre-commit: pip install pre-commit
+# 2. 安装 hooks: pre-commit install
+# 3. 手动运行: pre-commit run --all-files
+# 4. 更新 hooks: pre-commit autoupdate

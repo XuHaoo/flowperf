@@ -1,0 +1,64 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Project specific
+har_files/*.har
+har_archive/*.har
+locust_output/*.csv
+locust_output/*.html
+locust_output/reports/*.html
+locust_output/locustfile_*.py
+*.log
+*.backup
+*.tmp
+
+# Config (keep examples)
+config.yaml
+.env
+.env.*
+!.env.example
+
+# Accounts
+perf_accounts.txt
+!perf_accounts.txt.example
+
+# Local config
+config.local.yaml
+settings.local.py
+
+# Database
+*.db
+*.sqlite
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary
+temp_test_data/
+*.bak
+*.old

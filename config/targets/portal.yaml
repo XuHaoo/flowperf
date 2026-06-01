@@ -1,0 +1,36 @@
+# 门户网站目标配置
+# 用途：定义门户网站的环境、特性、区域等配置
+# 创建日期：2026-05-29
+
+name: "门户网站"
+
+environments:
+  uat:
+    base_url: "https://uat.example.com/"
+    login:
+      required: true  # 门户网站需要登录
+      login_url: "https://uat.example.com/"  # 门户网站登录入口在首页
+      success_url_keyword: "example.com"
+  prod:
+    base_url: "https://www.example.com/"
+    login:
+      required: true  # 门户网站需要登录
+      login_url: "https://www.example.com/"  # 门户网站登录入口在首页
+      success_url_keyword: "example.com"
+
+# 功能特性标识
+features:
+  need_script_generation: false  # 不生成 Locust 脚本
+  need_load_test: false          # 不执行压力测试
+  only_click_and_report: true    # 仅智能点击和报告生成
+
+# 智能点击遍历区域
+regions:
+  - "top_nav"        # 顶部导航
+  - "content_list"   # 内容列表
+  - "filter_bar"     # 筛选条件
+  - "center_content" # 中间内容区
+
+selector_config: "config/portal_selectors.yaml"
+report_generator: "portal"
+output_dir: "output/portal"

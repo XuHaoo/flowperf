@@ -1,0 +1,6 @@
+{
+  "record_wait_seconds": 60,
+  "users": 10,
+  "spawn_rate": 10,
+  "run_time": 60
+}

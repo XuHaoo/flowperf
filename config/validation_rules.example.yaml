@@ -1,0 +1,73 @@
+# 验证规则配置示例
+# 支持 JSON 和 YAML 格式
+
+rules:
+  # HTTP 状态码检查
+  - name: "检查HTTP状态码"
+    rule_type: "status_code"
+    enabled: true
+    level: "error"
+    expected_status: 200
+
+  # 业务错误码检查
+  - name: "检查业务码"
+    rule_type: "biz_code"
+    enabled: true
+    level: "error"
+    biz_code_path: "code"
+    expected_biz_code: 0
+    error_message: "业务错误: {biz_code} - {message}"
+
+  # 响应时间 SLA（全局）
+  - name: "响应时间SLA-全局"
+    rule_type: "response_time"
+    enabled: true
+    level: "warning"
+    max_response_time: 500  # 500ms
+
+  # 响应时间 SLA（核心接口）
+  - name: "响应时间SLA-核心接口"
+    rule_type: "response_time"
+    enabled: true
+    level: "error"
+    max_response_time: 200  # 200ms
+    api_pattern: "(登录|查询用户|首页)"
+
+  # JSON Schema 验证示例
+  - name: "验证用户列表响应格式"
+    rule_type: "json_schema"
+    enabled: true
+    level: "error"
+    api_pattern: "查询用户列表"
+    json_schema:
+      type: "object"
+      required: ["code", "data"]
+      properties:
+        code:
+          type: "integer"
+        data:
+          type: "array"
+          items:
+            type: "object"
+            required: ["id", "name"]
+            properties:
+              id:
+                type: "integer"
+              name:
+                type: "string"
+
+  # JSONPath 断言示例
+  - name: "检查数据非空"
+    rule_type: "json_path"
+    enabled: true
+    level: "warning"
+    json_path: "$.data"
+    json_path_expected: null  # 检查是否存在（不为 null）
+
+  # 正则表达式匹配示例
+  - name: "检查响应包含成功标识"
+    rule_type: "regex"
+    enabled: false
+    level: "info"
+    regex_pattern: "success|成功"
+    regex_field: "body"

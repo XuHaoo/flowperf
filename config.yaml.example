@@ -1,0 +1,191 @@
+# ============================================================
+# flowperf 统一配置文件
+# ============================================================
+# 说明：
+# 1. 所有环境配置集中在此文件，便于管理和对比
+# 2. 公共配置在 common 部分，各环境只需配置差异部分
+# 3. 支持环境变量占位符：${VAR_NAME} 或 ${VAR_NAME:default_value}
+# 4. 敏感信息建议使用环境变量，不要直接写在配置文件中
+# ============================================================
+
+# 当前环境选择（通过环境变量 ENV 切换，默认 uat）
+current_env: ${ENV:uat}
+
+# ============================================================
+# 公共配置（所有环境共享）
+# ============================================================
+common:
+  # Playwright 录制配置
+  playwright:
+    headless: false                    # 是否无头模式
+    page_timeout_ms: 30000             # 页面超时时间（毫秒）
+    viewport_width: 1920               # 视口宽度
+    viewport_height: 1080              # 视口高度
+    ignore_https_errors: true          # 忽略 HTTPS 错误
+    record_har_mode: full              # HAR 录制模式
+    record_har_content: attach         # HAR 内容模式
+    record_wait_seconds: 60            # 录制等待时间（秒）
+
+  # Locust 生成配置
+  locust_generator:
+    allowed_methods:                   # 允许的 HTTP 方法
+      - GET
+    wait_min: 1.0                      # 最小等待时间（秒）
+    wait_max: 3.0                      # 最大等待时间（秒）
+
+  # Swagger 配置
+  swagger:
+    timeout: 10                        # 请求超时时间（秒）
+    cache_enabled: true                # 是否启用缓存
+
+  # 监控配置
+  monitoring:
+    buffer_minutes: 5                  # 监控数据采集缓冲时间（分钟）
+
+  # 慢SQL监控配置
+  slow_sql:
+    enabled: true                      # 是否启用慢SQL检测
+    latency_threshold: 1000            # 延迟阈值（毫秒），低于此值不报告
+    top_n: 10                          # 每个服务查询的慢SQL数量
+    severity_thresholds:               # 严重程度分级
+      critical: 5000                   # 严重：> 5000ms
+      high: 2000                       # 高：> 2000ms
+      medium: 1000                     # 中：> 1000ms
+
+  # Header 提取配置
+  headers:
+    auth_candidates:                   # 认证 Header 候选列表
+      - Authorization
+      - accessToken
+      - X-Token
+      - X-Auth-Token
+      - X-Access-Token
+      - token
+      - access_token
+    common_candidates:                 # 通用 Header 候选列表
+      - Content-Type
+      - Accept
+      - X-Requested-With
+      - X-App-Version
+      - X-Platform
+      - channel
+      - source
+
+# ============================================================
+# 环境特定配置
+# ============================================================
+environments:
+  # ──────────────────────────────────────────────────────────
+  # UAT 测试环境
+  # ──────────────────────────────────────────────────────────
+  uat:
+    name: "UAT 测试环境"
+    description: "用于功能测试和性能测试的 UAT 环境"
+
+    # 基础配置
+    auth:
+      username: ${PF_USERNAME:XXX}
+      password: ${PF_PASSWORD:XXX}
+      perf_password: ${PF_PERF_PASSWORD:XXX}
+      login_api: ${PF_PERF_LOGIN_API:https://example.com/login}
+
+    # 目标站点
+    target:
+      login_url: "https://example.com/logine"
+      login_success_keyword: "example.com"
+      gateway_host: ${PF_GATEWAY_HOST:http://example.com}
+
+    # Locust 压测配置
+    locust:
+      users: ${PF_LOCUST_USERS:10}
+      spawn_rate: ${PF_LOCUST_SPAWN_RATE:1}
+      run_time: ${PF_LOCUST_RUN_TIME:60}
+
+    # 性能优化配置
+    performance:
+      enable_biz_error_check: ${PF_ENABLE_BIZ_ERROR_CHECK:true}
+      enable_detailed_failure_log: ${PF_ENABLE_DETAILED_FAILURE_LOG:true}
+      request_timeout: ${PF_REQUEST_TIMEOUT:30}
+      connection_pool_size: ${PF_CONNECTION_POOL_SIZE:10}
+      connection_pool_maxsize: ${PF_CONNECTION_POOL_MAXSIZE:10}
+
+    # Grafana 监控
+    grafana:
+      url: ${PF_GRAFANA_URL:http://example.com}
+      username: ${PF_GRAFANA_USERNAME:XXX}
+      password: ${PF_GRAFANA_PASSWORD:XXX}
+      enabled: ${PF_ENABLE_GRAFANA_MONITORING:true}
+      services:
+        - service-a
+        - service-b
+
+    # SkyWalking 监控
+    skywalking:
+      oap_url: ${PF_SKYWALKING_OAP_URL:http://example.com}
+      enabled: ${PF_ENABLE_SKYWALKING_MONITORING:true}
+      services: ${PF_SKYWALKING_MONITOR_SERVICES:service-a,service-b,service-c,service-d,service-e}
+
+    # 企业微信通知
+    wecom:
+      webhook_url: ${PF_WECOM_WEBHOOK_URL:https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=XXX}
+      enabled: ${PF_ENABLE_WECOM_NOTIFICATION:true}
+      report_url_prefix: ${PF_REPORT_URL_PREFIX:http://example.com/reports}
+      mentioned_users: ${PF_WECOM_MENTIONED_USERS:}
+
+  # ──────────────────────────────────────────────────────────
+  # PROD 生产环境
+  # ──────────────────────────────────────────────────────────
+  prod:
+    name: "生产环境"
+    description: "生产环境配置，压测需谨慎"
+
+    # 基础配置
+    auth:
+      username: ${PF_USERNAME:XXX}
+      password: ${PF_PASSWORD:XXX}
+      perf_password: ${PF_PERF_PASSWORD:XXX}
+      login_api: ${PF_PERF_LOGIN_API:https://example.com/login}
+
+    # 目标站点
+    target:
+      login_url: "https://example.com/login"
+      login_success_keyword: "example.com"
+      gateway_host: ${PF_GATEWAY_HOST:http://example.com}
+
+    # Locust 压测配置（生产环境更高并发）
+    locust:
+      users: ${PF_LOCUST_USERS:50}
+      spawn_rate: ${PF_LOCUST_SPAWN_RATE:5}
+      run_time: ${PF_LOCUST_RUN_TIME:600}
+
+    # 性能优化配置（生产环境优化）
+    performance:
+      enable_biz_error_check: ${PF_ENABLE_BIZ_ERROR_CHECK:true}
+      enable_detailed_failure_log: ${PF_ENABLE_DETAILED_FAILURE_LOG:false}  # 生产环境关闭详细日志
+      request_timeout: ${PF_REQUEST_TIMEOUT:30}
+      connection_pool_size: ${PF_CONNECTION_POOL_SIZE:50}
+      connection_pool_maxsize: ${PF_CONNECTION_POOL_MAXSIZE:100}
+
+    # Grafana 监控
+    grafana:
+      url: ${PF_GRAFANA_URL:http://example.com/login}
+      username: ${PF_GRAFANA_USERNAME:XXX}
+      password: ${PF_GRAFANA_PASSWORD:XXX}
+      enabled: ${PF_ENABLE_GRAFANA_MONITORING:true}
+      services:
+        - service-a
+        - service-b
+        - service-c
+
+    # SkyWalking 监控
+    skywalking:
+      oap_url: ${PF_SKYWALKING_OAP_URL:https://example.com}
+      enabled: ${PF_ENABLE_SKYWALKING_MONITORING:true}
+      services: ${PF_SKYWALKING_MONITOR_SERVICES:service-a,service-b,service-c,service-d,service-e}
+
+    # 企业微信通知
+    wecom:
+      webhook_url: ${PF_WECOM_WEBHOOK_URL:https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=XXX}
+      enabled: ${PF_ENABLE_WECOM_NOTIFICATION:true}
+      report_url_prefix: ${PF_REPORT_URL_PREFIX:http://example.com/reports}
+      mentioned_users: ${PF_WECOM_MENTIONED_USERS:}

@@ -1,0 +1,38 @@
+regions:
+  top_nav:
+    container: "nav, header, [class*='nav'], [class*='header']"
+    selectors:
+      - 'nav > a'
+      - 'header > a'
+      - 'nav > div > a'
+      - 'header > div > a'
+      - '[class*="nav"] > a'
+      - '[class*="menu"] > a'
+      - '[role="menuitem"]'
+
+  left_menu:
+    container: "aside, [class*='sidebar'], [class*='menu'], [class*='sider']"
+    selectors:
+      # Left sidebar menu items
+      - '[role="menuitem"]'
+      - 'aside a[href]'
+      - '[class*="menu-item"]'
+      - '[class*="menu"] > li > a'
+      - '[class*="menu"] a[href]'
+      - '[class*="sider"] a[href]'
+
+  page_tab:
+    container: "[role='tablist'], [class*='tab']"
+    selectors:
+      # Tab elements
+      - '[role="tab"]'
+      - '[class*="tab-item"]'
+      - '[class*="tab"]:not([class*="table"]) > a'
+      - '[class*="tab"]:not([class*="table"]) > div[role="tab"]'
+
+blacklist:
+  - '[data-action*="delete"]'
+  - '[data-action*="logout"]'
+  - 'button[type="submit"]'
+  - 'a[href*="logout"]'
+  - 'a[href*="signout"]'

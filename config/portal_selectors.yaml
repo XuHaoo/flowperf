@@ -1,0 +1,49 @@
+# 门户网站选择器配置
+# 用途：定义智能点击引擎的元素选择器规则
+# 创建日期：2026-05-29
+
+regions:
+  # 顶部导航区域
+  top_nav:
+    container: "header, nav, [class*='header'], [class*='nav']"
+    selectors:
+      - 'nav a[href]'
+      - 'header a[href]'
+      - '[class*="nav"] a[href]'
+      - '[class*="header"] a[href]'
+      - 'nav button'
+      - 'header button'
+      - '[role="navigation"] a'
+      - '[class*="menu"] a[href]'
+
+  # 列表区域
+  property_list:
+    container: "[class*='property'], [class*='house-list'], [class*='estate']"
+    selectors:
+      - '[class*="property-item"] a'
+      - '[class*="house-card"] a'
+      - '[class*="estate-item"] a'
+
+  # 筛选条件区域
+  filter_bar:
+    container: "[class*='filter'], [class*='search'], [class*='condition']"
+    selectors:
+      - '[class*="filter-item"]'
+      - 'button[class*="filter"]'
+      - '[class*="condition"] button'
+
+  # 中间内容区域
+  center_content:
+    container: "main, [class*='content'], [class*='main']"
+    selectors:
+      - 'main a[href]'
+      - '[class*="content"] a[href]'
+      - 'button:not([type="submit"])'
+      - '[class*="card"] a'
+
+# 黑名单：避免点击危险操作
+blacklist:
+  - '[data-action*="delete"]'   # 删除操作
+  - 'a[href*="logout"]'          # 登出链接
+  - 'button[type="submit"]'      # 提交按钮
+  - '[class*="delete"]'          # 删除相关元素

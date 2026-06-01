@@ -1,0 +1,357 @@
+# =============================================================
+# 自动生成的 Locust 性能测试脚本
+# 生成时间 : {{ generated_at }}
+# HAR 来源  : {{ har_file }}
+# 接口数量  : {{ tasks | length }} 个
+# 默认配置 : {{ locust_users }} 用户 | 每秒启动 {{ locust_spawn_rate }} 个 | 等待 {{ wait_min }}~{{ wait_max }}s
+# 请求超时 : {{ request_timeout }}s | 连接池大小 : {{ connection_pool_size }}
+# =============================================================
+
+import itertools
+import json
+import os
+import threading
+import time
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+
+import requests
+from locust import HttpUser, task, between, constant, events
+
+# 禁用 urllib3 SSL 警告
+try:
+    import urllib3
+    urllib3.disable_warnings()
+except Exception:
+    pass
+
+# 配置连接池大小
+try:
+    from requests.adapters import HTTPAdapter
+    from urllib3.util.retry import Retry
+
+    _session_adapter = HTTPAdapter(
+        pool_connections={{ connection_pool_size }},
+        pool_maxsize={{ connection_pool_size }},
+        max_retries=Retry(total=0, connect=0, read=0, redirect=0, status=0)
+    )
+except Exception:
+    _session_adapter = None
+
+
+# ====================== 配置 & 账号池 ======================
+_PERF_PASSWORD: str = os.getenv("TW_PERF_PASSWORD", "")
+_PERF_USERNAME: str = os.getenv("TW_PERF_USERNAME", os.getenv("TW_USERNAME", ""))
+_PERF_LOGIN_API: str = os.getenv("TW_PERF_LOGIN_API", "{{ perf_login_api }}")
+
+
+def _load_accounts() -> list:
+    """加载账号池"""
+    candidates = [
+        os.getenv("TW_PERF_ACCOUNTS_FILE", ""),
+        str(Path(__file__).parent.parent / "perf_accounts.txt"),
+    ]
+    for path_str in candidates:
+        if not path_str:
+            continue
+        p = Path(path_str)
+        if p.exists():
+            accounts = [
+                line.strip()
+                for line in p.read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.strip().startswith("#")
+            ]
+            if accounts:
+                print(f"  [账号池] 从 {p} 加载 {len(accounts)} 个账号")
+                return accounts
+    print("  [账号池] 未找到账号文件，回退到单账号模式")
+    return []
+
+
+_PERF_ACCOUNTS: list = _load_accounts()
+_account_cycle = itertools.cycle(_PERF_ACCOUNTS) if _PERF_ACCOUNTS else None
+_cycle_lock = threading.Lock()
+
+
+def _next_account() -> str:
+    with _cycle_lock:
+        return next(_account_cycle)
+
+
+def _set_access_token(headers: dict, token: str) -> dict:
+    """统一设置 AccessToken"""
+    h = headers.copy()
+    for key in ("AccessToken", "accessToken", "X-Token", "token"):
+        h.pop(key, None)
+    if token:
+        h["AccessToken"] = token
+    return h
+
+
+def _login_and_get_token(username: str, password: str) -> dict:
+    """通过登录接口获取 Token"""
+    try:
+        print(f"  [info] 正在登录获取 Token (账号: {username})...")
+
+        resp = requests.post(
+            _PERF_LOGIN_API,
+            json={"account": username, "password": password},
+            headers={
+                "channel": "1",
+                "source": "workbench",
+                "content-type": "application/json",
+            },
+            timeout=10,
+            verify=False,
+        )
+
+        if resp.status_code == 200:
+            data = resp.json()
+            token = data.get("data", "")
+
+            if token and isinstance(token, str):
+                print(f"  [info] Token 获取成功: {token[:30]}...")
+                return _set_access_token(SHARED_HEADERS, token)
+            else:
+                print(f"  [warn] 登录响应中未找到 Token")
+        else:
+            print(f"  [warn] 登录失败，状态码: {resp.status_code}")
+    except Exception as e:
+        print(f"  [warn] 自动登录失败: {e}")
+
+    return SHARED_HEADERS.copy()
+
+
+# ====================== 共享 Headers ======================
+SHARED_HEADERS = {
+{% for key, value in headers.items() %}    "{{ key }}": "{{ value }}",
+{% endfor %}}
+_shared_token = (
+    SHARED_HEADERS.get("AccessToken")
+    or SHARED_HEADERS.get("accessToken")
+    or SHARED_HEADERS.get("X-Token")
+    or SHARED_HEADERS.get("token")
+    or ""
+)
+SHARED_HEADERS = _set_access_token(SHARED_HEADERS, _shared_token)
+
+
+# ====================== 失败请求记录 & Token 自动重登录 ======================
+_failures: list = []
+_failures_lock: threading.Lock = threading.Lock()
+_REPORT_DIR: Path = Path(__file__).parent / "reports"
+
+_last_relogin: dict = {}
+_relogin_lock: threading.Lock = threading.Lock()
+_RELOGIN_COOLDOWN = 30  # 秒
+
+# 按接口维度统计
+_api_stats: dict = {}   # name -> {"total": 0, "status_200": 0, "biz_error": 0}
+_api_stats_lock: threading.Lock = threading.Lock()
+{% if enable_biz_error_check %}
+_BIZ_ERROR_TEXT = "发生错误,请联系资讯科中心"
+{% endif %}
+
+
+@events.request.add_listener
+def _on_request(
+    request_type, name, response_time, response_length,
+    exception, context, **kwargs
+):
+    response = kwargs.get("response")
+    status_code = getattr(response, "status_code", None)
+
+    # 按接口维度统计
+    biz_err = False
+{% if enable_biz_error_check %}
+    if response is not None:
+        try:
+            body = response.text or ""
+            if _BIZ_ERROR_TEXT in body:
+                biz_err = True
+        except Exception:
+            pass
+{% endif %}
+
+    with _api_stats_lock:
+        if name not in _api_stats:
+            _api_stats[name] = {"total": 0, "status_200": 0, "biz_error": 0}
+        _api_stats[name]["total"] += 1
+        if status_code == 200:
+            _api_stats[name]["status_200"] += 1
+        if biz_err:
+            _api_stats[name]["biz_error"] += 1
+
+    is_failure = exception is not None or (status_code is not None and status_code >= 400)
+    if not is_failure:
+        return
+
+    # Token 过期自动重登录
+    if status_code == 401:
+        user = context.get("user") if context else None
+        if user is not None and hasattr(user, "_relogin"):
+            user_id = id(user)
+            now = time.time()
+            with _relogin_lock:
+                last = _last_relogin.get(user_id, 0)
+                if now - last > _RELOGIN_COOLDOWN:
+                    _last_relogin[user_id] = now
+                    user._relogin()
+
+    # 记录失败详情
+    entry = {
+        "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3],
+        "name": name,
+        "method": request_type,
+        "response_time": round(response_time, 2),
+        "status_code": status_code,
+        "exception": str(exception) if exception else None,
+    }
+{% if enable_detailed_failure_log %}
+    if response is not None:
+        req = getattr(response, "request", None)
+        if req:
+            entry["request"] = {
+                "url": req.url,
+                "headers": dict(req.headers),
+                "body": _safe_body(req.body),
+            }
+        entry["response"] = {
+            "status_code": status_code,
+            "headers": dict(response.headers),
+            "body": _safe_resp_body(response),
+        }
+{% endif %}
+
+    with _failures_lock:
+        _failures.append(entry)
+
+
+def _safe_body(body) -> str:
+    if body is None:
+        return ""
+    if isinstance(body, bytes):
+        try:
+            return body.decode("utf-8")
+        except:
+            return repr(body)
+    return str(body)
+
+
+def _safe_resp_body(response) -> str:
+    try:
+        text = response.text
+        return text[:2000] + " ...(truncated)" if len(text) > 2000 else text
+    except:
+        return "(unable to read response body)"
+
+
+@events.quitting.add_listener
+def _on_quit(environment, **kwargs):
+    total = sum(v["total"] for v in _api_stats.values())
+    status_200 = sum(v["status_200"] for v in _api_stats.values())
+    biz_error = sum(v["biz_error"] for v in _api_stats.values())
+
+    print("\n" + "═" * 70)
+    print(f"  📊 自定义统计指标")
+    print("═" * 70)
+    print(f"  接口总请求数    : {total}")
+    print(f"  状态码 200 数量 : {status_200}")
+    print(f"  业务错误数量    : {biz_error}  (含: {_BIZ_ERROR_TEXT})")
+    print("═" * 70)
+
+    if _failures:
+        print(f"  ⚠️  失败请求汇总（共 {len(_failures)} 条）")
+        print("═" * 70)
+        counter = Counter(f["name"] for f in _failures)
+        for api_name, count in counter.most_common():
+            sample = next((f for f in _failures if f["name"] == api_name), {})
+            print(f"  [{count:>4}次]  HTTP {sample.get('status_code', '?')}  {api_name}")
+        print("═" * 70)
+    else:
+        print("\n  ✅ 本次压测无失败请求\n")
+
+    _REPORT_DIR.mkdir(parents=True, exist_ok=True)
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    json_path = _REPORT_DIR / f"failure_report_{ts}.json"
+    try:
+        with open(json_path, "w", encoding="utf-8") as f:
+            json.dump({
+                "generated_at": datetime.now().isoformat(),
+                "total_failures": len(_failures),
+                "custom_stats": {
+                    "total_requests": total,
+                    "status_200_count": status_200,
+                    "biz_error_count": biz_error,
+                    "biz_error_text": _BIZ_ERROR_TEXT,
+                    "by_api": _api_stats,
+                },
+                "failures": _failures,
+            }, f, ensure_ascii=False, indent=2)
+        print(f"  📄 失败详情已保存: {json_path}\n")
+    except Exception as e:
+        print(f"  ⚠️ 保存失败报告失败: {e}")
+
+
+# ====================== Locust 用户类 ======================
+class QueryUser(HttpUser):
+    host = "{{ gateway_host }}"
+
+    {% if use_think_time %}
+    wait_time = between({{ wait_min }}, {{ wait_max }})
+    {% else %}
+    wait_time = constant(0)        # 纯压测模式，最大吞吐量
+    {% endif %}
+
+    def on_start(self):
+        """每个虚拟用户启动时执行"""
+        # 配置连接池
+        if _session_adapter is not None:
+            self.client.mount("http://", _session_adapter)
+            self.client.mount("https://", _session_adapter)
+
+        self._username = None
+        if _account_cycle is not None:
+            self._username = _next_account()
+            self.headers = _login_and_get_token(self._username, _PERF_PASSWORD)
+        else:
+            if _PERF_USERNAME and _PERF_PASSWORD:
+                self._username = _PERF_USERNAME
+                self.headers = _login_and_get_token(_PERF_USERNAME, _PERF_PASSWORD)
+            else:
+                self.headers = SHARED_HEADERS.copy()
+
+    def _relogin(self):
+        """401 时自动重新登录"""
+        username = self._username or _PERF_USERNAME
+        if not username or not _PERF_PASSWORD:
+            return
+        print(f"  [relogin] 账号 {username} Token 过期，正在重新登录...")
+        self.headers = _login_and_get_token(username, _PERF_PASSWORD)
+        print(f"  [relogin] 账号 {username} 重登完成")
+
+
+# ====================== 业务接口任务 ======================
+{% for t in tasks %}
+    @task({% if weight_strategy == 'uniform' %}1{% else %}{{ [1, [3, t.weight | default(1)] | min] | max }}{% endif %})
+    def {{ t.func_name | default(t.name | replace('-','_') | replace('.','_') | replace('/','_')) }}(self):
+        """
+        接口名称: {{ t.name }}
+        请求路径: {{ t.full_path }}
+        """
+        task_headers = self.headers.copy()
+{% if t.source %}        task_headers["source"] = "{{ t.source }}"
+{% else %}        task_headers.pop("source", None)
+{% endif %}
+        self.client.get(
+            "{{ t.full_path }}",
+{% if t.params %}            params={{ t.params | tojson }},
+{% endif %}            headers=task_headers,
+            name="{{ t.name }}",
+            context={"user": self},
+            timeout={{ request_timeout }},
+            catch_response=False,
+        )
+
+{% endfor %}
